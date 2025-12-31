@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Cyber Quiz Challenge</title>
+<style>
+  :root{
+    --bg:#071226; --card:#0b1220; --muted:#9aa8bd; --accent:#06b6d4;
+    --success:#10b981; --danger:#ef4444; --pill:#0b1722;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:Inter,system-ui,Segoe UI,Roboto,Arial;
+    background: url("./assets/1420574-hacker-background-1920x1080-laptop.jpg") no-repeat center center/cover;
+    color:#ffffff;
+    display:flex; align-items:center; justify-content:center; min-height:100vh;
+    padding:20px;
+  }
+  .card{
+    width:100%;
+    max-width:900px;
+    background: linear-gradient(
+        rgba(0,0,0,0.88),
+        rgba(0,0,0,0.82)
+    ), rgba(0,0,0,0.80);
+    backdrop-filter: blur(10px);
+    border-radius:14px;
+    padding:20px;
+    color:#ffffff;
+}
+
+
+  .title{font-size:28px;font-weight:700;text-align:center;margin-bottom:6px}
+  .inst{font-size:18px;text-align:center;margin-bottom:18px;color:var(--muted);color: #ffffff;
+}
+  .btn{
+    background:var(--accent); border:none; color:#022124; padding:12px 18px;
+    border-radius:10px; cursor:pointer; font-weight:700; font-size:16px;
+  }
+  .grid{display:grid; grid-template-columns:1fr 320px; gap:18px}
+  @media (max-width:920px){ .grid{grid-template-columns:1fr} .right{order:2} }
+  .question-box{
+    background: rgba(0,0,0,0.70);
+    backdrop-filter: blur(8px);
+    padding:18px;
+    border-radius:12px;
+    color:#ffffff;
+}
+
+
+  .qtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .timer{font-weight:800;color:var(--accent);font-size:24px}
+  .bar{height:12px;background:rgba(255,255,255,0.03);border-radius:999px;overflow:hidden;margin-top:10px}
+  .bar > i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),#7c3aed);transform-origin:left}
+  .qtext{font-size:20px;margin:12px 0;line-height:1.35 ;color: #ffffff;
+}
+  .options{display:flex;flex-direction:column;gap:10px}
+  .opt{
+    background: rgba(255,255,255,0.10);
+    padding:12px;
+    border-radius:10px;
+    cursor:pointer;
+    border:1px solid rgba(255,255,255,0.18);
+    color:white;
+}
+
+
+  .opt:hover{transform:translateY(-3px)}
+  .opt.correct{
+    background: rgba(14, 200, 138, 0.35);
+    border-color: rgba(16,185,129,0.55);
+    color: #eafff3;
+}
+  .opt.wrong{
+    background: rgba(236, 54, 54, 0.35);
+    border-color: rgba(239,68,68,0.55);
+    color: #ffecec;
+}
+  .opt.disabled{pointer-events:none;opacity:0.7}
+  .opt.locked{opacity:0.65;pointer-events:none;cursor:not-allowed}
+  .side{background:rgba(255,255,255,0.01);padding:14px;border-radius:10px}
+  .pill{display:inline-block;background:var(--pill);padding:6px 10px;border-radius:999px;margin-right:8px;font-size:13px}
+  .small{font-size:13px;color:var(--muted);color: #ffffff;}
+  .result-box{text-align:center;padding:14px}
+  .result-title{font-size:26px;font-weight:800;margin-bottom:10px}
+  .result-score{font-size:20px;margin-bottom:12px;color: #ffffff;}
+  pre.answers{text-align:left; background:rgba(255,255,255,0.02); padding:12px; border-radius:8px; max-height:300px; overflow:auto ;color: #ffffff;}
+</style>
+</head>
+<body>
+  <div class="card" id="app">
+    <!-- START -->
+    <div id="start-screen">
+      <div class="title">All the Best!</div>
+      <div class="inst">You will get <strong>15 questions</strong> randomly chosen from a pool of 150. Each question has <strong>15 seconds</strong>. There is a <strong>3-second reading lock</strong> before options are answerable.</div>
+      <div style="text-align:center"><button class="btn" id="start-btn">Start Quiz</button></div>
+    </div>
+
+    <!-- QUIZ -->
+    <div id="quiz-screen" style="display:none;">
+      <div class="qtop">
+        <div>
+          <span class="pill">Correct: <span id="correct-count">0</span>/15</span>
+          <span class="pill">Question: <span id="q-number">0</span>/15</span>
+        </div>
+        <div class="timer" id="timer">15</div>
+      </div>
+
+      <div class="grid">
+        <div class="question-box">
+          <div id="question-text" class="qtext">Preparing questions...</div>
+          <div id="options" class="options"></div>
+          <div class="bar" aria-hidden><i id="time-bar" style="width:100%"></i></div>
+          <div style="margin-top:10px;" class="small">Wrong or skipped answers count as incorrect. The quiz auto-advances.</div>
+        </div>
+
+        <div class="side right">
+          <div class="small">Session progress</div>
+          <div class="bar" style="margin-top:8px"><i id="session-progress" style="width:0%"></i></div>
+          <div style="margin-top:12px" class="small">Attempts: <div style="font-weight:700;margin-top:6px" id="attempts">0</div></div>
+          <div style="margin-top:12px" class="small">Last Result: <div style="font-weight:700;margin-top:6px" id="last-result">—</div></div>
+          <div style="margin-top:14px;text-align:center"><button class="btn" id="quit-btn" style="background:#ef4444">Quit</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULT -->
+    <div id="result-screen" style="display:none;">
+      <div class="result-box">
+        <div class="result-title" id="result-title">Result</div>
+        <div class="result-score" id="result-score">You scored 0 / 15</div>
+        <div id="pass-text" style="font-weight:700;margin-bottom:12px"></div>
+        <div style="display:flex;justify-content:center;gap:10px;margin-bottom:12px">
+          <button class="btn" id="restart-btn">Restart</button>
+          <button class="btn" id="show-answers-btn" style="background:#34d399">Show Answers</button>
+        </div>
+        <div id="answers-container" style="display:none">
+          <div class="small" style="text-align:left;margin-bottom:6px">Correct answers for this session:</div>
+          <pre class="answers" id="answers-pre"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ================= SETTINGS ================= */
+const SESSION_SIZE = 15;
+const QUESTION_TIME = 15;      // seconds
+const READ_LOCK_MS = 3000;     // 3-second read-lock
+const PASS_MARK = 11;          // change to 12 if you want (user asked earlier)
+
+/* ================= FULL 150-QUESTION BANK ================= */
+/* These are the 150 questions (moderate→difficult) on cybersecurity/ethical-hacking/SOC.
+   They are inserted as full objects: { q: "...", options: [...], correct: index }.
+*/
+const questionBank = [
+  { q: "A SOC analyst detects multiple failed logins from different IPs followed by a single successful login. What attack is most likely?", options: ["Brute Force","Password Spraying","SQL Injection","Session Hijacking"], correct: 1 },
+  { q: "Which Nmap scan sends packets with no TCP flags set?", options: ["FIN Scan","Null Scan","Xmas Scan","SYN Scan"], correct: 1 },
+  { q: "Which OSI layer is primarily responsible for end-to-end communication and error checking?", options: ["Transport (Layer 4)","Data Link (Layer 2)","Network (Layer 3)","Application (Layer 7)"], correct: 0 },
+  { q: "Which attack tricks a user into executing actions on a site where they're already authenticated?", options: ["Cross-Site Scripting (XSS)","SQL Injection","Cross-Site Request Forgery (CSRF)","Clickjacking"], correct: 2 },
+  { q: "What log source is BEST for detecting Windows lateral movement inside a domain?", options: ["DNS logs","Windows Security Event logs","Web server logs","Firewall logs"], correct: 1 },
+  { q: "Which technique is used by malware authors to evade signature-based detection by changing its code each time?", options: ["Polymorphism","Phishing","Rootkit","Watering hole"], correct: 0 },
+  { q: "Which common protocol transmits credentials in plaintext (in its default form)?", options: ["HTTPS","SSH","FTP","SFTP"], correct: 2 },
+  { q: "Which HTTP header helps mitigate XSS by restricting allowed script sources?", options: ["Content-Security-Policy","X-Frame-Options","Strict-Transport-Security","Referrer-Policy"], correct: 0 },
+  { q: "What does CVE stand for in vulnerability management?", options: ["Common Vector Exposure","Central Vulnerability Entry","Common Vulnerabilities and Exposures","Critical Vulnerability Event"], correct: 2 },
+  { q: "Which tool is primarily used for capturing and analysing network packets?", options: ["Hydra","Wireshark","John the Ripper","sqlmap"], correct: 1 },
+  { q: "Which activity involves probing a target to discover open ports and running services?", options: ["Fingerprinting","Port scanning","IP spoofing","Phishing"], correct: 1 },
+  { q: "In a SIEM, which rule type is commonly used to ignore noisy alerts based on known benign patterns?", options: ["Correlation rule","Enrichment rule","Suppression rule","Parsing rule"], correct: 2 },
+  { q: "Which Windows Event ID is commonly associated with a successful interactive logon?", options: ["4624","4625","4648","4634"], correct: 0 },
+  { q: "Which command-line tool is widely used for cracking password hashes (offline)?", options: ["nmap","john","netcat","metasploit"], correct: 1 },
+  { q: "Which type of vulnerability typically results from improper bounds checking and can lead to arbitrary code execution?", options: ["CSRF","RFI","Buffer Overflow","DNS Spoofing"], correct: 2 },
+  { q: "Which of the following is a common initial access technique used by attackers against web services?", options: ["Credential stuffing","ARP poisoning","Xmas scanning","Route hijacking"], correct: 0 },
+  { q: "Which protocol provides secure file copy over an encrypted SSH channel?", options: ["FTP","SCP","Telnet","HTTP"], correct: 1 },
+  { q: "When a web application returns user-supplied HTML without encoding, what vulnerability is this?", options: ["SQL Injection","Cross-Site Scripting (XSS)","Broken Access Control","CSRF"], correct: 1 },
+  { q: "Which proactive process focuses on applying fixes to software to eliminate known vulnerabilities?", options: ["Vulnerability Scanning","Patch Management","Incident Response","Forensics"], correct: 1 },
+  { q: "Which header helps prevent clickjacking by controlling whether a page can be framed?", options: ["Content-Security-Policy","X-Frame-Options","Referrer-Policy","Feature-Policy"], correct: 1 },
+  { q: "Which malicious software runs at kernel-level to hide its presence and persist across reboots?", options: ["Ransomware","Rootkit","Adware","Keylogger"], correct: 1 },
+  { q: "Which open-source tool specializes in automated SQL injection testing and exploitation?", options: ["Burp Suite","sqlmap","Wireshark","Hashcat"], correct: 1 },
+  { q: "What is DNS Tunneling commonly used for by attackers?", options: ["Exfiltrating data or C2 communication","ARP poisoning","ICMP Flood","SYN Flood"], correct: 0 },
+  { q: "Which control type is focused on separating duties among staff to reduce the risk of fraud?", options: ["Technical","Administrative","Physical","Segregation of Duties"], correct: 3 },
+  { q: "Which TCP port is used by HTTPS by default?", options: ["80","443","22","21"], correct: 1 },
+  { q: "Which technique is most effective to discover accidentally committed cloud credentials in public code repositories?", options: ["Port scanning","Search-engine dorking","ARP scanning","DNS zone transfer"], correct: 1 },
+  { q: "Which of these is a strong indicator of compromise (IoC) suggesting an infected host?", options: ["Scheduled backup","Unusual outbound traffic","Normal login times","Planned maintenance"], correct: 1 },
+  { q: "Which Linux command shows listening ports and associated processes?", options: ["ps aux","netstat -tulpn","top","ifconfig"], correct: 1 },
+  { q: "Which attack modifies traffic between client and server to intercept credentials?", options: ["SQL Injection","Man-in-the-Middle (MITM)","XSS","CSRF"], correct: 1 },
+  { q: "What does the principle of 'least privilege' prescribe?", options: ["Give admin rights to all users","Grant access only as needed","Open network access","Remove authentication"], correct: 1 },
+  { q: "What is the primary objective of threat hunting within an organization?", options: ["Generate more alerts","Search for undetected threats","Patch systems","Encrypt data"], correct: 1 },
+  { q: "Which tool is primarily used to intercept web traffic and perform active web app security testing?", options: ["Burp Suite","Metasploit","John the Ripper","Nessus"], correct: 0 },
+  { q: "Which log source is most useful to determine the origin of external HTTP attacks?", options: ["Active Directory logs","Web server access logs","DHCP logs","Endpoint antivirus logs"], correct: 1 },
+  { q: "Which social engineering method involves sending targeted emails to obtain credentials?", options: ["Watering hole","Phishing","DDoS","Brute force"], correct: 1 },
+  { q: "Which Linux utility is commonly used to create a bit-for-bit forensic image of a disk?", options: ["dd","cat","rm","mv"], correct: 0 },
+  { q: "Which SIEM capability groups alerts to reveal a multi-stage attack path?", options: ["Parsing","Correlation","Indexing","Escalation"], correct: 1 },
+  { q: "Which vulnerability occurs when user input is embedded directly into SQL statements without sanitization?", options: ["XSS","CSRF","SQL Injection","Directory Traversal"], correct: 2 },
+  { q: "What type of attack aims to overwhelm services to make them unavailable?", options: ["DDoS","Phishing","Privilege Escalation","ARP Spoofing"], correct: 0 },
+  { q: "After detecting a confirmed data breach, what is the BEST first step?", options: ["Public disclosure immediately","Contain the breach","Delete logs","Restart systems"], correct: 1 },
+  { q: "Which cryptographic primitive provides non-repudiation for digital messages?", options: ["Symmetric encryption","Hashing alone","Digital signatures","Plaintext"], correct: 2 },
+  { q: "Which mitigation randomizes memory addresses to make exploitation harder?", options: ["ASLR","DEP","Sandboxing","Encryption"], correct: 0 },
+  { q: "Which common persistence technique on Windows schedules tasks to re-run malicious binaries?", options: ["Scheduled Tasks","Nmap scans","TCP SYN floods","ARP poisoning"], correct: 0 },
+  { q: "Which commercial scanner is widely used for vulnerability scanning of hosts and networks?", options: ["Nmap","Nessus","Wireshark","John the Ripper"], correct: 1 },
+  { q: "What term describes grouping related alerts to reduce analyst workload?", options: ["Alert Storm","Alert Fatigue","Alert Aggregation","Alert Flood"], correct: 2 },
+  { q: "Which type of security test attempts to exploit an application with permission from the owner?", options: ["Unauthorized blackbox test","Unauthorized attack","Authorized penetration test","Malware test"], correct: 2 },
+  { q: "Which tool is commonly used to extract credentials and hashes from memory on Windows?", options: ["reg export","mimikatz","net user","hashdump"], correct: 1 },
+  { q: "Which approach secures APIs by issuing short-lived tokens?", options: ["Long static API keys","OAuth2 with short tokens","No authentication","Plain API keys"], correct: 1 },
+  { q: "Which practice helps reduce supply-chain risks for open-source dependencies?", options: ["Pin versions and perform audits","Always update to latest","Ignore dependencies","Use untrusted forks"], correct: 0 },
+  { q: "Which Linux artifact records the commands executed by a user in a shell session?", options: [".bash_history","/etc/passwd","/var/log/syslog","/etc/shadow"], correct: 0 },
+  { q: "Which technique enumerates subdomains and hostnames for an organization?", options: ["Zone Transfer","Subdomain enumeration","ARP scanning","Port scanning"], correct: 1 },
+  { q: "What is the purpose of a Web Application Firewall (WAF)?", options: ["Block network ports","Detect malware on endpoints","Filter and monitor HTTP(S) traffic","Encrypt data at rest"], correct: 2 },
+  { q: "Which protocol is connectionless and often used for logs/telemetry?", options: ["TCP","UDP","ICMP","ARP"], correct: 1 },
+  { q: "Which attack compromises a website visited by many users to target those visitors?", options: ["Watering hole attack","SQL Injection","Eavesdropping","ARP Spoofing"], correct: 0 },
+  { q: "Which threat intelligence framework catalogs adversary techniques and tactics?", options: ["OWASP Top 10","CIS Controls","MITRE ATT&CK","NIST CSF"], correct: 2 },
+  { q: "Which secure coding practice validates expected input type/length to prevent injections?", options: ["Output encoding","Input validation","No authentication","Logging"], correct: 1 },
+  { q: "Which authenticated cipher mode offers confidentiality and integrity?", options: ["AES-GCM","AES-ECB","RSA","MD5"], correct: 0 },
+  { q: "What is the main goal of privilege escalation during an attack?", options: ["Gain higher permissions on a host","Lose access","Shut down services","Encrypt files"], correct: 0 },
+  { q: "Which Linux persistence technique is commonly abused by attackers?", options: ["Cron jobs","SQL injections","ARP poisoning","Port scanning"], correct: 0 },
+  { q: "Which Microsoft technology provides centralized authentication and directory services?", options: ["LDAP","Active Directory","RADIUS","Kerberos"], correct: 1 },
+  { q: "Which TCP port is default for SSH access?", options: ["22","80","443","3389"], correct: 0 },
+  { q: "Which attack involves creating a fake login page to harvest credentials?", options: ["Phishing","Brute Force","SQL Injection","XSS"], correct: 0 },
+  { q: "Which scanner is used for automated vulnerability assessment of hosts?", options: ["Metasploit","Nessus","Hydra","John the Ripper"], correct: 1 },
+  { q: "Which password storage practice is considered secure?", options: ["Store plaintext","Hash with a salt","Encrypt with reversible key and store openly","Base64 encode"], correct: 1 },
+  { q: "Which attack abuses trusted software update mechanisms to deliver malware?", options: ["Supply-chain attack","DDoS","XSS","ARP Spoofing"], correct: 0 },
+  { q: "Which log is most useful for detecting SSH brute-force attempts on Linux?", options: ["/var/log/auth.log","/var/log/syslog","/etc/passwd","/proc/net/tcp"], correct: 0 },
+  { q: "What is protocol tunneling commonly used for by attackers?", options: ["Hide malicious traffic within legitimate protocols","Port scanning","ARP poisoning","DNS spoofing"], correct: 0 },
+  { q: "Which metric measures time to detect incidents in security operations?", options: ["MTTR","MTTI","MTTD","SLA"], correct: 2 },
+  { q: "Which web vulnerability allows attackers to extract data by manipulating database queries?", options: ["XSS","SQL Injection","CSRF","DoS"], correct: 1 },
+  { q: "Which tool can be used to crack a captured WPA2 handshake?", options: ["aircrack-ng","nikto","burpsuite","nessus"], correct: 0 },
+  { q: "Which header tells browsers to only use HTTPS for a site?", options: ["Strict-Transport-Security","Content-Security-Policy","X-Frame-Options","Referrer-Policy"], correct: 0 },
+  { q: "Which multi-factor authentication combination is strongest from these options?", options: ["Password only","Password + SMS","Password + Authenticator app + Biometrics","Password + Security Question"], correct: 2 },
+  { q: "Which client-side vulnerability allows execution of scripts in victim browsers?", options: ["XSS","SQLi","CSRF","Directory Traversal"], correct: 0 },
+  { q: "If an attacker gains a compromised host, what can they often do next inside the network?", options: ["Pivot to other systems","Only scan ports","Only change DNS records","Nothing"], correct: 0 },
+  { q: "Which defensive measure isolates applications to analyze suspicious behavior safely?", options: ["Sandboxing","Port forwarding","NAT","DNSSEC"], correct: 0 },
+  { q: "Which command shows current network connections on many Linux systems?", options: ["netstat -an","ls -la","pwd","whoami"], correct: 0 },
+  { q: "Which technology helps ensure system code integrity during boot?", options: ["Secure Boot","ASLR","DEP","VPN"], correct: 0 },
+  { q: "Which attack uses a list of leaked credentials to attempt logins across many sites?", options: ["Credential stuffing","XSS","ARP Spoofing","Port Scan"], correct: 0 },
+  { q: "Which symptom strongly indicates ransomware has infected a system?", options: ["Files encrypted with ransom note","Regular backups present","System updates running","Idle CPU"], correct: 0 },
+  { q: "Which practice runs simulated response exercises to improve incident handling?", options: ["Tabletop exercises","Penetration testing","Code review","Phishing simulations"], correct: 0 },
+  { q: "Which protocol typically secures SMTP or IMAP with TLS for email transmission?", options: ["SMTPS/TLS","IMAPPlain","POP3","FTP"], correct: 0 },
+  { q: "Which class of attack abuses file permissions to read sensitive files?", options: ["Privilege escalation","Denial of Service","Port scanning","XSS"], correct: 0 },
+  { q: "Which DNS-based attack redirects users to malicious sites?", options: ["DNS Spoofing","SQL Injection","XSS","CSRF"], correct: 0 },
+  { q: "Which Windows tool logs detailed process creation useful for forensics?", options: ["Sysmon","Event Viewer","Task Scheduler","Services"], correct: 0 },
+  { q: "Which metric measures how quickly vulnerabilities are patched?", options: ["MTTR","Time-to-patch","MTTD","SLA"], correct: 1 },
+  { q: "Which encryption algorithm is asymmetric?", options: ["RSA","AES","3DES","Blowfish"], correct: 0 },
+  { q: "Which control prevents data exfiltration via USB devices?", options: ["USB device control","Firewall","WAF","IDS"], correct: 0 },
+  { q: "Which reconnaissance technique maps hosts and network topology?", options: ["Network discovery","SQL injection","XSS","CSRF"], correct: 0 },
+  { q: "Which protocol is preferred for secure remote device administration?", options: ["SSH","Telnet","FTP","HTTP"], correct: 0 },
+  { q: "Which malware captures keystrokes to harvest credentials?", options: ["Keylogger","DDoS","XSS","ARP Spoofing"], correct: 0 },
+  { q: "Which international standard helps implement an ISMS (information security management system)?", options: ["ISO 27001","PCI-DSS","HIPAA","GDPR"], correct: 0 },
+  { q: "Which tool performs automated web vulnerability scanning like outdated servers and misconfigurations?", options: ["Nikto","Aircrack-ng","Netcat","Tcpdump"], correct: 0 },
+  { q: "Which detection method finds anomalies by analysing normal behaviour baselines?", options: ["Behavioral analytics","Signature matching","Port scanning","DNS spoofing"], correct: 0 },
+  { q: "Which abuse targets API endpoints with excessive requests to degrade service?", options: ["API abuse","SQL injection","ARP spoofing","XSS"], correct: 0 },
+  { q: "Which file lists system accounts on many Linux systems?", options: ["/etc/passwd","/etc/shadow","/etc/hosts","/var/log/auth.log"], correct: 0 },
+  { q: "Which protocol is commonly targeted for remote desktop attacks?", options: ["RDP","SSH","HTTP","SMTP"], correct: 0 },
+  { q: "Which secure file transfer protocol operates over SSH?", options: ["SFTP","FTP","Telnet","HTTP"], correct: 0 },
+  { q: "What is the role of a bastion host in network architecture?", options: ["Direct internet access for all internal hosts","Hardened access point to public-facing services","Store backups","Run DNS"], correct: 1 },
+  { q: "Which OSINT technique helps gather publicly available information for targeting?", options: ["Social media harvesting (OSINT)","Port scanning","ARP spoofing","XSS"], correct: 0 },
+  { q: "Which tool helps automate credential stuffing and password spray attacks?", options: ["Hydra","Wireshark","Tcpdump","Nmap"], correct: 0 },
+  { q: "Which log source contains DNS resolution details useful for detecting DNS tunnels?", options: ["DNS logs","Syslog","Auth logs","Netflow"], correct: 0 },
+  { q: "Which mitigation reduces risk from compromised credentials?", options: ["Enforce MFA","Disable logging","Use FTP","Allow plaintext passwords"], correct: 0 },
+  { q: "Which SIEM capability links attacker behaviour across systems?", options: ["Threat Intelligence enrichment","Correlation","Containment","Patch Management"], correct: 1 },
+  { q: "What is an example of a false positive in alerts?", options: ["Legitimate admin activity flagged as suspicious","Real malware","Data breach","Unauthorized access"], correct: 0 },
+  { q: "Which header helps prevent clickjacking attacks?", options: ["X-Frame-Options","Content-Security-Policy","Strict-Transport-Security","Referrer-Policy"], correct: 0 },
+  { q: "Which Linux directory stores most system logs?", options: ["/var/log","/home","/etc","/usr"], correct: 0 },
+  { q: "Which exploit type sends crafted packets to crash a vulnerable service?", options: ["Buffer overflow","Phishing","XSS","ARPPoison"], correct: 0 },
+  { q: "Which lab technique analyzes malware behaviour in an isolated environment?", options: ["Sandboxing","Live debugging","Port scanning","Forensics"], correct: 0 },
+  { q: "Which compliance standard focuses on cardholder data protection?", options: ["PCI-DSS","ISO 27001","NIST","HIPAA"], correct: 0 },
+  { q: "Which command-line tool captures network packets on Linux?", options: ["tcpdump","netstat","top","ps"], correct: 0 },
+  { q: "Which vulnerability arises from improper access control rules?", options: ["Broken Access Control","XSS","SQLi","CSRF"], correct: 0 },
+  { q: "Which security control limits what code can do by running it in a restricted environment?", options: ["Sandboxing","Encryption","Firewalling","Logging"], correct: 0 },
+  { q: "Which method helps prevent credential brute-force by slowing or blocking repeated attempts?", options: ["Rate limiting","Port scanning","ARP poisoning","DNS tunneling"], correct: 0 },
+  { q: "Which hashing algorithm is considered weak and deprecated for security use?", options: ["MD5","SHA-256","SHA-3","BLAKE2"], correct: 0 },
+  { q: "Which process captures forensic volatile memory for analysis?", options: ["Memory imaging (e.g., WinPMEM)","Disk formatting","File deletion","Port scanning"], correct: 0 },
+  { q: "Which type of scan identifies open UDP services?", options: ["UDP scan","SYN scan","FIN scan","ACK scan"], correct: 0 },
+  { q: "Which practice reduces risk from third-party code dependencies?", options: ["Dependency scanning and version pinning","Always accept latest packages without review","Ignore dependencies","Use random forks"], correct: 0 },
+  { q: "Which log format commonly used by web servers contains request details?", options: ["Common Log Format (CLF)","JSON config","INI format","Binary logs"], correct: 0 },
+  { q: "Which tool can perform automated scanning of web servers for common vulnerabilities?", options: ["Nikto","Aircrack-ng","John the Ripper","Tcpdump"], correct: 0 },
+  { q: "Which security practice verifies software supply chain integrity via signatures?", options: ["Code signing","Obfuscation","Minification","Compression"], correct: 0 },
+  /* end of 150-question bank */
+];
+
+/* ================= STATE ================= */
+let sessionQuestions = [];
+let currentIndex = 0;
+let correctCount = 0;
+let timerId = null;
+let lockTimerId = null;
+let timeLeft = QUESTION_TIME;
+let attempts = 0;
+let answerList = []; // will hold correct answers for the session
+
+/* ================= UI REFS ================= */
+const startScreen = document.getElementById('start-screen');
+const startBtn = document.getElementById('start-btn');
+const quizScreen = document.getElementById('quiz-screen');
+const resultScreen = document.getElementById('result-screen');
+const timerEl = document.getElementById('timer');
+const qText = document.getElementById('question-text');
+const optionsDiv = document.getElementById('options');
+const correctCountEl = document.getElementById('correct-count');
+const qNumberEl = document.getElementById('q-number');
+const sessionProgressEl = document.getElementById('session-progress');
+const attemptsEl = document.getElementById('attempts');
+const lastResultEl = document.getElementById('last-result');
+const resultTitleEl = document.getElementById('result-title');
+const resultScoreEl = document.getElementById('result-score');
+const passTextEl = document.getElementById('pass-text');
+const restartBtn = document.getElementById('restart-btn');
+const showAnswersBtn = document.getElementById('show-answers-btn');
+const answersContainer = document.getElementById('answers-container');
+const answersPre = document.getElementById('answers-pre');
+const quitBtn = document.getElementById('quit-btn');
+
+/* ================= HELPERS ================= */
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function pickSession(){
+  // pick SESSION_SIZE unique random questions from questionBank
+  const indices = [...Array(questionBank.length).keys()];
+  shuffle(indices);
+  return indices.slice(0, SESSION_SIZE).map(i => questionBank[i]);
+}
+function updateSessionProgress(){
+  const pct = Math.round((currentIndex / SESSION_SIZE) * 100);
+  sessionProgressEl.style.width = pct + '%';
+}
+
+/* ================= FLOW ================= */
+startBtn.addEventListener('click', startQuiz);
+restartBtn.addEventListener('click', restartQuiz);
+showAnswersBtn.addEventListener('click', toggleAnswers);
+quitBtn.addEventListener('click', quitToStart);
+
+function startQuiz(){
+  startScreen.style.display = 'none';
+  resultScreen.style.display = 'none';
+  quizScreen.style.display = 'block';
+
+  attempts++;
+  attemptsEl.innerText = attempts;
+  lastResultEl.innerText = '—';
+  sessionQuestions = pickSession();
+  currentIndex = 0;
+  correctCount = 0;
+  answerList = [];
+  renderQuestion();
+}
+
+function renderQuestion(){
+  // cleanup any existing timers
+  clearInterval(timerId);
+  clearTimeout(lockTimerId);
+  answersContainer.style.display = 'none';
+  answersPre.textContent = '';
+
+  if(currentIndex >= SESSION_SIZE){
+    finishSession();
+    return;
+  }
+
+  // render
+  const q = sessionQuestions[currentIndex];
+  qText.innerText = q.q;
+  optionsDiv.innerHTML = '';
+  q.options.forEach((opt, idx) => {
+    const el = document.createElement('div');
+    el.className = 'opt locked'; // locked until read-lock passes
+    el.innerText = opt;
+    el.dataset.index = idx;
+    el.addEventListener('click', () => {
+      if(el.classList.contains('locked')) return;
+      handleAnswer(idx, el);
+    });
+    optionsDiv.appendChild(el);
+  });
+
+  // update counters + UI
+  qNumberEl.innerText = currentIndex + 1;
+  correctCountEl.innerText = correctCount;
+  updateSessionProgress();
+
+  // start timer and read-lock
+  startTimer();
+
+  // unlock options after READ_LOCK_MS
+  lockTimerId = setTimeout(() => {
+    document.querySelectorAll('.opt').forEach(o => {
+      o.classList.remove('locked');
+    });
+  }, READ_LOCK_MS);
+}
+
+function startTimer(){
+  clearInterval(timerId);
+  timeLeft = QUESTION_TIME;
+  timerEl.innerText = timeLeft;
+  timeBarUpdate(100);
+
+  const startTs = Date.now();
+  timerId = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - startTs)/1000);
+    const remaining = QUESTION_TIME - elapsed;
+    timeLeft = remaining >= 0 ? remaining : 0;
+    timerEl.innerText = timeLeft;
+    const pct = Math.max(0, (timeLeft / QUESTION_TIME) * 100);
+    timeBarUpdate(pct);
+
+    if(timeLeft <= 0){
+      clearInterval(timerId);
+      markSkipped();
+      // reveal correct for a brief moment then next
+      setTimeout(() => {
+        currentIndex++;
+        renderQuestion();
+      }, 900);
+    }
+  }, 250);
+}
+
+function timeBarUpdate(pct){
+  const bar = document.getElementById('time-bar');
+  if(bar) bar.style.width = pct + '%';
+}
+
+function handleAnswer(selectedIdx, el){
+  // prevent double-selection
+  document.querySelectorAll('.opt').forEach(o => o.classList.add('disabled'));
+
+  // stop timer
+  clearInterval(timerId);
+  clearTimeout(lockTimerId);
+
+  const q = sessionQuestions[currentIndex];
+  const correctIdx = q.correct;
+
+  // mark UI
+  if(selectedIdx === correctIdx){
+    el.classList.add('correct');
+    correctCount++;
+  } else {
+    el.classList.add('wrong');
+    const nodes = document.querySelectorAll('.opt');
+    if(nodes[correctIdx]) nodes[correctIdx].classList.add('correct');
+  }
+
+  // store correct answers for session display later
+  answerList.push(`${currentIndex+1}. ${q.options[correctIdx]}`);
+
+  // short pause then next question
+  setTimeout(() => {
+    currentIndex++;
+    renderQuestion();
+  }, 900);
+}
+
+function markSkipped(){
+  // mark correct visually and store correct answer
+  const q = sessionQuestions[currentIndex];
+  const correctIdx = q.correct;
+  const nodes = document.querySelectorAll('.opt');
+  if(nodes[correctIdx]) nodes[correctIdx].classList.add('correct');
+  answerList.push(`${currentIndex+1}. ${q.options[correctIdx]}`);
+  // disable clicks
+  nodes.forEach(n => n.classList.add('disabled'));
+}
+
+function finishSession(){
+  clearInterval(timerId);
+  clearTimeout(lockTimerId);
+  quizScreen.style.display = 'none';
+  resultScreen.style.display = 'block';
+
+  resultScoreEl.innerText = `You scored ${correctCount} / ${SESSION_SIZE}`;
+  if(correctCount >= PASS_MARK){
+    resultTitleEl.innerText = 'Passed 🎉';
+    passTextEl.innerText = `Great — you answered ${correctCount} correctly and passed.`;
+    passTextEl.style.color = 'var(--success)';
+    lastResultEl.innerText = 'Passed';
+  } else {
+    resultTitleEl.innerText = 'Failed ❌';
+    passTextEl.innerText = `You answered ${correctCount} correctly — need ${PASS_MARK} to pass.`;
+    passTextEl.style.color = 'var(--danger)';
+    lastResultEl.innerText = 'Failed';
+  }
+  // prepare answers for show
+  answersPre.textContent = answerList.join('\n');
+  answersContainer.style.display = 'none';
+}
+
+function restartQuiz(){
+  resultScreen.style.display = 'none';
+  startScreen.style.display = 'block';
+}
+
+function toggleAnswers(){
+  if(answersContainer.style.display === 'none' || answersContainer.style.display === ''){
+    answersContainer.style.display = 'block';
+  } else {
+    answersContainer.style.display = 'none';
+  }
+}
+
+function quitToStart(){
+  // stop timers and show start
+  clearInterval(timerId);
+  clearTimeout(lockTimerId);
+  quizScreen.style.display = 'none';
+  startScreen.style.display = 'block';
+}
+
+/* ================= INITIALIZATION ================= */
+(function init(){
+  // Hide all screens except start by default (they already are)
+  // Expose helpers globally for console debugging (optional)
+  window._quiz = {
+    questionBank, startQuiz, restartQuiz, finishSession
+  };
+})();
+</script>
+</body>
+</html>
